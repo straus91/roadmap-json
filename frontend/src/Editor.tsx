@@ -33,7 +33,6 @@ interface EditorProps {
 
 export default function Editor(props: EditorProps) {
   const { schema, cardType, body, onBody, extraction, adjustments, paper, fileName, host } = props
-  const [leaving, setLeaving] = useState(false) // asked in the page: a frame may not be allowed to open pop-up questions
   const root = rootKey(cardType)
   const sections = useMemo(() => sectionsOf(schema, cardType), [schema, cardType])
   const bodyNode = useMemo(() => resolve(schema.properties[root], schema), [schema, root])
@@ -189,12 +188,20 @@ export default function Editor(props: EditorProps) {
   return (
     <div className={`editor ${showPaper && paperUrl ? 'with-paper' : ''}`}>
       <div className="editor-bar">
-        <div className={`status ${problems === null ? 'warn' : total ? 'warn' : 'ok'}`} role="status">
-          {problems === null
-            ? 'Checking…'
-            : total
-              ? `${total} thing${total === 1 ? '' : 's'} to fix before this is a valid ATLAS ${cardType} card`
-              : check ? check.summary : `Valid ATLAS ${cardType} card`}
+        <div className="bar-lead">
+          {!check && (
+            <button type="button" className="back" onClick={props.onStartOver}
+              title="Back to the start screen. This card stays saved in this browser, and the start screen offers to continue it.">
+              <span aria-hidden="true">← </span>Start screen
+            </button>
+          )}
+          <div className={`status ${problems === null ? 'warn' : total ? 'warn' : 'ok'}`} role="status">
+            {problems === null
+              ? 'Checking…'
+              : total
+                ? `${total} thing${total === 1 ? '' : 's'} to fix before this is a valid ATLAS ${cardType} card`
+                : check ? check.summary : `Valid ATLAS ${cardType} card`}
+          </div>
         </div>
         {check ? (
           <p className="muted check-note">Your work is saved as you go. When you are done, finish below the card.</p>
@@ -295,14 +302,11 @@ export default function Editor(props: EditorProps) {
             ·{' '}
           </span>
         )}
-        {check ? null : leaving ? (
+        {!check && (
           <span>
-            Leave this card? It stays saved in this browser until you start another one.{' '}
-            <button type="button" className="link" onClick={props.onStartOver}>Yes, leave</button>{' · '}
-            <button type="button" className="link" onClick={() => setLeaving(false)}>Stay</button>
+            <button type="button" className="link" onClick={props.onStartOver}>Back to the start screen</button>
+            {' '}This card stays saved in this browser until you start another one.
           </span>
-        ) : (
-          <button type="button" className="link" onClick={() => setLeaving(true)}>Start another card</button>
         )}
       </footer>
     </div>

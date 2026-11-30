@@ -58,6 +58,14 @@ function storePending(pending: Pending | null) {
   }
 }
 
+function keepDraft(cardType: CardType, body: Json, fileName: string) {
+  try {
+    localStorage.setItem(DRAFT_KEY, JSON.stringify({ cardType, body, fileName, savedAt: new Date().toISOString() }))
+  } catch {
+    // private window or full storage: the card simply is not remembered
+  }
+}
+
 function readDraft(): Draft | null {
   try {
     const draft = JSON.parse(localStorage.getItem(DRAFT_KEY) ?? 'null') as Draft | null
@@ -120,13 +128,7 @@ export default function App() {
   // Keep the card in this browser so a refresh or a closed tab does not lose the work.
   useEffect(() => {
     if (body === null || check) return
-    const timer = setTimeout(() => {
-      try {
-        localStorage.setItem(DRAFT_KEY, JSON.stringify({ cardType, body, fileName, savedAt: new Date().toISOString() }))
-      } catch {
-        // private window or full storage: the card simply is not remembered
-      }
-    }, 400)
+    const timer = setTimeout(() => keepDraft(cardType, body, fileName), 400)
     return () => clearTimeout(timer)
   }, [body, cardType, fileName, check])
 
@@ -241,8 +243,15 @@ export default function App() {
     return () => controller.abort()
   }, []) // eslint-disable-line react-hooks/exhaustive-deps
 
+  /** Back to the start screen. The open card stays in this browser, and the start screen offers to continue it. */
   const startOver = () => {
+    if (busy) return
+    // The card is kept a moment after each change; keep it now, so it is offered exactly as it was left.
+    if (body !== null && !check) keepDraft(cardType, body, fileName)
     setDraft(readDraft())
+    setFailure(null)
+    setAskBlank(false)
+    window.scrollTo(0, 0)
     setBody(null)
     setFile(null)
     setExtraction(null)
@@ -289,7 +298,10 @@ export default function App() {
       <header hidden={checking}>
         <div>
           <h1>
-            ROADMAP Card Creator <span className="version">V2</span>
+            <button type="button" className="home" onClick={startOver}
+              title={body !== null ? 'Back to the start screen. The card you have open stays saved in this browser.' : 'The start screen'}>
+              ROADMAP Card Creator <span className="version">V2</span>
+            </button>
           </h1>
           <p className="muted">Create, check and edit RSNA ATLAS dataset and model cards.</p>
         </div>
