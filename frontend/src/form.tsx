@@ -654,7 +654,7 @@ function PerformanceEditor({ node, path, value }: { node: Schema; path: Path; va
       <Field name="Metrics" node={node.properties.Metrics} path={[...path, 'Metrics']} value={record.Metrics} />
       <div className="field wide" data-pointer={pointerOf(commentsPath)}>
         <span className="label">Results</span>
-        <p className="help">One row per reported number. A metric used here is added to the list above automatically.</p>
+        <p className="help">One row per reported number. The range or note is optional: leave it empty when the paper gives none. A metric used here is added to the list above automatically.</p>
         {local.rows.length > 0 && (
           <div className="table-wrap">
             <table className="results">
@@ -668,22 +668,25 @@ function PerformanceEditor({ node, path, value }: { node: Schema; path: Path; va
                 </tr>
               </thead>
               <tbody>
-                {local.rows.map((row, index) => (
+                {local.rows.map((row, index) => {
+                  // An example is shown only in a row that is still empty: beside real numbers it reads as a value of its own.
+                  const eg = (example: string) => (row.set || row.metric || row.value || row.detail ? undefined : `e.g. ${example}`)
+                  return (
                   <tr key={index}>
                     <td>
-                      <input aria-label={`Result ${index + 1}: evaluated on`} value={row.set} placeholder="Internal test set (n = 485)"
+                      <input aria-label={`Result ${index + 1}: evaluated on`} value={row.set} placeholder={eg('Internal test set (n = 485)')}
                         onChange={(event) => setCell(index, 'set', event.target.value)} />
                     </td>
                     <td>
-                      <input aria-label={`Result ${index + 1}: metric`} value={row.metric} list={listId} placeholder="sensitivity"
+                      <input aria-label={`Result ${index + 1}: metric`} value={row.metric} list={listId} placeholder={eg('sensitivity')}
                         onChange={(event) => setCell(index, 'metric', event.target.value)} />
                     </td>
                     <td className="narrow">
-                      <input aria-label={`Result ${index + 1}: value`} value={row.value} placeholder="0.91"
+                      <input aria-label={`Result ${index + 1}: value`} value={row.value} placeholder={eg('0.91')}
                         onChange={(event) => setCell(index, 'value', event.target.value)} />
                     </td>
                     <td>
-                      <input aria-label={`Result ${index + 1}: range or note`} value={row.detail} placeholder="95% CI: 0.86, 0.94"
+                      <input aria-label={`Result ${index + 1}: range or note`} value={row.detail} placeholder={eg('95% CI: 0.86, 0.94')}
                         onChange={(event) => setCell(index, 'detail', event.target.value)} />
                     </td>
                     <td>
@@ -693,7 +696,8 @@ function PerformanceEditor({ node, path, value }: { node: Schema; path: Path; va
                       </button>
                     </td>
                   </tr>
-                ))}
+                  )
+                })}
               </tbody>
             </table>
           </div>
