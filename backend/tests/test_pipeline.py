@@ -280,3 +280,23 @@ def test_only_listed_sites_may_show_the_app_in_a_frame():
     health = client.get("/api/health")
     assert health.json()["embed_origins"] == ["https://atlas.rsna.org"] and health.json()["embed_name"] == "ATLAS"
     assert health.headers["content-security-policy"] == "frame-ancestors 'self' https://atlas.rsna.org"
+
+
+def test_gemini_out_of_prepaid_credit_is_said_in_words(monkeypatch):
+    import urllib.error
+    import urllib.request
+
+    from app.providers.gemini import GeminiProvider
+
+    calls = []
+
+    def refuse(request, timeout=0):
+        calls.append(request)
+        raise urllib.error.HTTPError(request.full_url, 402, "Payment Required", None, None)
+
+    monkeypatch.setenv("GEMINI_API_KEY", "test-key")
+    monkeypatch.setattr(urllib.request, "urlopen", refuse)
+    with pytest.raises(ProviderError) as refused:
+        GeminiProvider("gemini-test").complete("system", "user")
+    assert "run out of prepaid credit" in refused.value.message and refused.value.status == 503
+    assert len(calls) == 1  # asking again would not help

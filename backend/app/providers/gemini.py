@@ -59,6 +59,11 @@ class GeminiProvider:
                 if e.code in (401, 403):
                     raise ProviderError("The Gemini API key was rejected. Check GEMINI_API_KEY "
                                         "in the .env file.", status=503)
+                if e.code == 402:  # Google's answer when the prepaid credit of the key's project is used up
+                    raise ProviderError("Papers cannot be read at the moment: the Gemini account behind this site has "
+                                        "run out of prepaid credit. Opening, editing and downloading cards still work. "
+                                        "(For the site's owner: add credit to the project in Google AI Studio, under Billing.)",
+                                        status=503)
                 if e.code == 429:
                     raise ProviderError("Gemini is rate-limiting this key. Wait a minute and "
                                         "try again.", status=429)
